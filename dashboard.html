@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Expense Tracker — Premium</title>
+
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="dashboard-body">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <i class="fas fa-coins logo-icon"></i>
+      <div>
+        <h1>SpendSense</h1>
+        <p>Expense Tracker</p>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-item active" data-view="home"><i class="fas fa-home"></i> Home</button>
+      <button class="nav-item" data-view="stats"><i class="fas fa-chart-pie"></i> Stats</button>
+      <button class="nav-item" data-view="export"><i class="fas fa-download"></i> Export</button>
+      <button class="nav-item" data-view="goals"><i class="fas fa-bullseye"></i> Goals</button>
+    </nav>
+    <button id="logoutBtn" class="nav-item logout"><i class="fas fa-sign-out-alt"></i> Logout</button>
+
+    <div class="sidebar-footer">
+      <div class="small">Monthly budget</div>
+      <div class="budget-value">₹ <span id="sidebarBudgetVal">20,000</span></div>
+      <button id="settingsBtn" class="outline-btn small"><i class="fas fa-cog"></i> Settings</button>
+    </div>
+  </aside>
+
+  <!-- Main app area -->
+  <div class="main-app">
+
+    <header class="topbar">
+      <div class="left">
+        <h2 class="page-title"><i class="fas fa-chart-line"></i> Dashboard</h2>
+        <p class="muted">Track, visualize, and optimize your spending</p>
+      </div>
+
+      <div class="right">
+        <button id="darkModeToggle" class="icon-btn"><i class="fas fa-moon"></i></button>
+        <button id="exportCsvTop" class="outline-btn small"><i class="fas fa-file-csv"></i> Export</button>
+      </div>
+    </header>
+
+    <main class="content card-fade-in" id="viewHome">
+
+      <!-- top quick area: voice + manual side-by-side -->
+      <section class="quick-row">
+        <div class="card voice-card">
+          <div class="card-head">
+            <h3><i class="fas fa-microphone"></i> Quick Add (Voice)</h3>
+            <span class="tag">Smart</span>
+          </div>
+          <div class="voice-body">
+            <p class="muted">Try: “Add 250 for groceries”</p>
+            <div class="voice-controls">
+              <button id="voiceBtn" class="primary-btn"><i class="fas fa-microphone"></i> Start</button>
+              <div id="voiceStatus" class="hint muted">Idle</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card manual-card">
+          <div class="card-head">
+            <h3><i class="fas fa-keyboard"></i> Add Expense (Manual)</h3>
+            <span class="tag">Fast</span>
+          </div>
+
+          <form id="manualExpenseForm" class="manual-form">
+            <div class="row">
+              <div class="col">
+                <label>Amount (₹)</label>
+                <input id="amountInput" type="number" placeholder="e.g. 250" required />
+              </div>
+
+              <div class="col">
+                <label>Category</label>
+                <select id="categorySelect" required>
+                  <option value="">Choose category</option>
+                  <option>Food</option>
+                  <option>Travel</option>
+                  <option>Shopping</option>
+                  <option>Bills</option>
+                  <option>Entertainment</option>
+                  <option>Other</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col full">
+                <label>Description</label>
+                <input id="descriptionInput" type="text" placeholder="Optional note" />
+              </div>
+            </div>
+
+            <div class="row actions">
+              <button type="submit" class="primary-btn"><i class="fas fa-plus-circle"></i> Add Expense</button>
+              <button type="button" id="clearForm" class="outline-btn">Clear</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- summary + progress -->
+      <section class="overview-row">
+        <div class="card summary-card">
+          <div class="summary-grid">
+            <div>
+              <h4>Total Spent</h4>
+              <div class="big" id="totalSpent">₹ 0</div>
+              <div class="muted">This month</div>
+            </div>
+
+            <div class="progress-wrap">
+              <svg class="progress-ring" width="120" height="120">
+                <circle class="ring-bg" cx="60" cy="60" r="52"/>
+                <circle id="progressCircle" class="ring" cx="60" cy="60" r="52" />
+                <text id="progressText" x="60" y="66" text-anchor="middle" class="progress-text">0%</text>
+              </svg>
+              <div class="muted">Budget used</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card chart-card">
+          <h4>Monthly Trend</h4>
+          <canvas id="lineChart" height="120"></canvas>
+        </div>
+      </section>
+
+      <!-- charts row -->
+      <section class="charts-row">
+        <div class="card small-card">
+          <h4>Category Breakdown</h4>
+          <canvas id="pieChart" height="220"></canvas>
+        </div>
+
+        <div class="card small-card">
+          <h4>Last 7 Days</h4>
+          <canvas id="barChart" height="220"></canvas>
+        </div>
+      </section>
+
+      <!-- recent expenses -->
+      <section class="expenses card">
+        <div class="card-head">
+          <h3><i class="fas fa-receipt"></i> Recent Expenses</h3>
+          <div>
+            <button id="exportBtn" class="outline-btn small"><i class="fas fa-download"></i> Export CSV</button>
+          </div>
+        </div>
+
+        <div id="expenseList" class="expense-list">
+          <div class="skeleton-row"><div class="skeleton-left"></div><div class="skeleton-right"></div></div>
+          <div class="skeleton-row"><div class="skeleton-left"></div><div class="skeleton-right"></div></div>
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- Other views -->
+    <main class="content card-fade-in hidden" id="viewStats">
+      <div class="card">
+        <h3>Stats</h3>
+        <p class="muted">More detailed analytics coming soon.</p>
+      </div>
+    </main>
+
+    <main class="content card-fade-in hidden" id="viewExport">
+      <div class="card">
+        <h3>Export</h3>
+        <p class="muted">Click export to download your CSV.</p>
+      </div>
+    </main>
+
+    <main class="content card-fade-in hidden" id="viewGoals">
+      <div class="card">
+        <h3>Goals</h3>
+        <p class="muted">Set monthly targets and notifications.</p>
+      </div>
+    </main>
+
+    <!-- Floating Add Button -->
+    <button id="fabAdd" class="fab"><i class="fas fa-plus"></i></button>
+
+  </div>
+
+  <!-- JS -->
+  <script src="dashboard.js"></script>
+</body>
+</html>
